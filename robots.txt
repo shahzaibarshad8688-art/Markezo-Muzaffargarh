@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://shahzaibarshad8688-art.github.io/Markezo-Muzaffargarh/sitemap.xml
