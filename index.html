@@ -968,7 +968,7 @@ function homeView(){
   $("#sform").addEventListener("submit",function(e){e.preventDefault();filterGrid();inp.blur();var g=$("#stores");if(g&&q)g.scrollIntoView({behavior:"smooth"})});
   $("#qclr").addEventListener("click",function(){q="";inp.value="";$("#qclr").hidden=true;filterGrid();inp.focus()});
   filterGrid();
-  setMeta("Markezo | Local shops of Muzaffargarh in one online bazaar","Markezo: "+SHOPS.length+" local shops in one online bazaar. Browse each store, see products, prices and location, and message the shop on WhatsApp.");
+  setMeta("Markezo | Online Bazaar of Muzaffargarh: Local Shops, Prices & WhatsApp Orders","Markezo is the online bazaar of Muzaffargarh, Pakistan. Browse "+SHOPS.length+" local shops (food, bakery, tailor, beauty parlour, pharmacy, electronics), see products, prices and location, and order on WhatsApp.");
   setLd({"@type":"ItemList","name":"Markezo shops","creator":{"@type":"Person","name":"Shahzaib Arshad Khagga"},"itemListElement":SHOPS.map(function(s,i){return {"@type":"ListItem","position":i+1,"item":ld(s)}})});
 }
 function filterGrid(){
