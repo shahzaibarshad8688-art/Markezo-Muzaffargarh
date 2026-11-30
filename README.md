@@ -65,6 +65,16 @@ Animations respect the "reduce motion" setting of the device.
 - Product photos are stored as compact WebP and only parsed when a shop that needs them is opened.
 - Single file, no build step, no backend. About 1.9 MB in total, mostly images.
 
+
+## Marky chat assistant (optional Gemini AI)
+Marky is a chat widget with a themed avatar for every shop, quick-reply chips, typing indicator, voice read-out and a shop tour. It answers from the shop data built into the page. To let **Google Gemini** answer instead:
+
+1. Create a key at https://aistudio.google.com/apikey
+2. **Restrict the key to your site** (Google Cloud Console > Credentials > the key > Application restrictions: Websites > add your site address), because anything in a static page is public.
+3. Put it in `index.html`: `var CONFIG={ ... geminiKey:"YOUR_KEY", geminiModel:"gemini-2.5-flash" };`
+
+If the key is empty or Gemini is unreachable, Marky automatically falls back to the built-in answers.
+
 ## Run it
 Open `index.html` in any modern browser. To host it for free, enable **GitHub Pages** (Settings > Pages > Deploy from branch > `main` / root).
 
