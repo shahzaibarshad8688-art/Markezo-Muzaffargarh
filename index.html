@@ -17,7 +17,7 @@
 <meta name="theme-color" content="#0A0F1C" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://images.pexels.com; manifest-src 'self'; connect-src https://generativelanguage.googleapis.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://images.pexels.com; manifest-src 'self'; connect-src https://generativelanguage.googleapis.com https://*.workers.dev; base-uri 'none'; form-action 'none'">
 <meta property="og:type" content="website">
 <meta name="apple-mobile-web-app-title" content="Markezo">
 <meta property="og:site_name" content="Markezo">
@@ -704,8 +704,11 @@ var CONFIG={
   /* Gemini AI for the Marky chat. Paste a key from https://aistudio.google.com/apikey and RESTRICT it
      (Google Cloud Console > Credentials > the key > "Websites") to this site's address, because this key is visible in the page source.
      Leave empty to use the built-in shop answers. */
+  /* aiProxy: URL of the Cloudflare Worker that holds the Gemini key (see worker/worker.js). The key itself never goes in this file. */
+  aiProxy:"https://dark-night-71d7.shahzaibarshad8688.workers.dev",
   geminiKey:"",
-  geminiModel:"gemini-2.5-flash"
+  geminiModel:"gemini-3.8-flash",
+  geminiFallback:["gemini-3.5-flash"]
 };
 
 /* ===== Logos (optimised WebP) ===== */
@@ -2018,7 +2021,7 @@ BOT_KEYS["alizay-baking"]=["alizay","alizzay","alizai","aliza","baking"];
 /* ===== Marky chat widget with optional Gemini AI ===== */
 var chatState={open:false,hist:[],greet:null,busy:false,count:0,last:0,teaseT:null,welcomed:false};
 var BOTSVG='<svg viewBox="0 0 64 76" aria-hidden="true"><use href="#botsym"/></svg>';
-function aiOn(){return !!(CONFIG.geminiKey&&String(CONFIG.geminiKey).length>20)}
+function aiOn(){return !!(CONFIG.aiProxy||(CONFIG.geminiKey&&String(CONFIG.geminiKey).length>20))}
 function fmtMsg(t){
   var h=esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");
   var lines=h.split(/\n+/),out="",ul=false;
@@ -2118,18 +2121,25 @@ function sysPrompt(){
 function shopActs(text){
   var acts=[];SHOPS.forEach(function(s){if(text.toLowerCase().indexOf(s.name.toLowerCase())>-1&&acts.length<3)acts.push({l:"Open "+s.name,h:"#shop-"+s.id})});return acts;
 }
-function geminiAsk(q){
-  var key=CONFIG.geminiKey,model=CONFIG.geminiModel||"gemini-2.5-flash";
-  var contents=chatState.hist.slice(-8).map(function(m){return {role:m.role==="me"?"user":"model",parts:[{text:m.text}]}});
-  contents.push({role:"user",parts:[{text:q}]});
+function geminiCall(model,key,q,contents){
   var ctl=("AbortController" in window)?new AbortController():null,to=setTimeout(function(){if(ctl)ctl.abort()},20000);
-  return fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{
+  var px=!!CONFIG.aiProxy;
+  var req=px?fetch(CONFIG.aiProxy,{method:"POST",headers:{"Content-Type":"application/json"},signal:ctl?ctl.signal:undefined,body:JSON.stringify({system:sysPrompt(),contents:contents})})
+   :fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{
     method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},signal:ctl?ctl.signal:undefined,
-    body:JSON.stringify({systemInstruction:{parts:[{text:sysPrompt()}]},contents:contents,generationConfig:{temperature:.5,maxOutputTokens:400}})
-  }).then(function(r){clearTimeout(to);if(!r.ok)throw new Error("http "+r.status);return r.json()}).then(function(j){
+    body:JSON.stringify({systemInstruction:{parts:[{text:sysPrompt()}]},contents:contents,generationConfig:{temperature:.5,maxOutputTokens:400}})});
+  return req.then(function(r){clearTimeout(to);if(!r.ok)throw new Error("http "+r.status);return r.json()}).then(function(j){
     var t=j&&j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts&&j.candidates[0].content.parts.map(function(p){return p.text||""}).join("").trim();
     if(!t)throw new Error("empty");return t;
   });
+}
+function geminiAsk(q){
+  var key=CONFIG.geminiKey,models=[CONFIG.geminiModel||"gemini-3.8-flash"].concat(CONFIG.geminiFallback||[]);
+  var contents=chatState.hist.slice(-8).map(function(m){return {role:m.role==="me"?"user":"model",parts:[{text:m.text}]}});
+  contents.push({role:"user",parts:[{text:q}]});
+  var i=0;if(CONFIG.aiProxy)models=[models[0]];
+  function next(){return geminiCall(models[i],key,q,contents).catch(function(e){if(++i<models.length)return next();throw e})}
+  return next();
 }
 function chatAsk(q){
   q=String(q||"").trim().slice(0,300);if(!q||chatState.busy)return;
