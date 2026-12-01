@@ -2122,7 +2122,7 @@ function shopActs(text){
   var acts=[];SHOPS.forEach(function(s){if(text.toLowerCase().indexOf(s.name.toLowerCase())>-1&&acts.length<3)acts.push({l:"Open "+s.name,h:"#shop-"+s.id})});return acts;
 }
 function geminiCall(model,key,q,contents){
-  var ctl=("AbortController" in window)?new AbortController():null,to=setTimeout(function(){if(ctl)ctl.abort()},20000);
+  var ctl=("AbortController" in window)?new AbortController():null,to=setTimeout(function(){if(ctl)ctl.abort()},28000);
   var px=!!CONFIG.aiProxy;
   var req=px?fetch(CONFIG.aiProxy,{method:"POST",headers:{"Content-Type":"application/json"},signal:ctl?ctl.signal:undefined,body:JSON.stringify({system:sysPrompt(),contents:contents})})
    :fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{
