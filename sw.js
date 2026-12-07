@@ -1,5 +1,5 @@
 /* Markezo service worker: fast repeat visits and offline browsing */
-var V="965c2fbb5e";
+var V="d75fcdb2eb";
 var SHELL="mz-shell-"+V,IMG="mz-img-v1";
 self.addEventListener("install",function(e){
   e.waitUntil(caches.open(SHELL).then(function(c){return c.addAll(["./","site.webmanifest","icon-192.png","icon-512.png"])}).catch(function(){}).then(function(){return self.skipWaiting()}));
